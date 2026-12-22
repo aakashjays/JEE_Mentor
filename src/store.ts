@@ -14,6 +14,9 @@ export const INITIAL_STATE: AppState = {
   attempts: [],
   quizSessions: 0,
   minutesByDate: {},
+  subjectMinutes: {},
+  activities: [],
+  doubts: [],
   customStart: null,
   focusSubject: "Physics",
 };

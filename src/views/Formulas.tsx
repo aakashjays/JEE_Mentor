@@ -6,14 +6,15 @@ import { Card, SectionTitle, Pill, PrimaryButton } from "../components/ui";
 
 interface Props {
   state: AppState;
-  update: (p: Partial<AppState>) => void;
+  update: (p: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
   addXp: (n: number) => void;
+  recordActivity: (kind: "formula", label: string, subject?: Subject) => void;
 }
 
 const GAPS = [1, 3, 7, 14];
 const STAGE_LABEL = ["New", "Due in 1 day", "Due in 3 days", "Due in 7 days", "Mastered (14d)"];
 
-export default function Formulas({ state, update, addXp }: Props) {
+export default function Formulas({ state, update, addXp, recordActivity }: Props) {
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState<Subject | "All">("All");
   const [onlyDue, setOnlyDue] = useState(false);
@@ -47,10 +48,12 @@ export default function Formulas({ state, update, addXp }: Props) {
 
   const revise = (id: string) => {
     const stage = Math.min(4, (state.formulaStage[id] ?? 0) + 1);
+    const card = FORMULAS.find((f) => f.id === id);
     update({
       formulaMastery: { ...state.formulaMastery, [id]: todayISO() },
       formulaStage: { ...state.formulaStage, [id]: stage },
     });
+    if (card) recordActivity("formula", `Revised formula: ${card.title}`, card.subject);
     addXp(5);
   };
 

@@ -1,12 +1,20 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "jee-mentor-2027",
+  "version": "1.0.0",
+  "description": "JEE Mentor 2027 — 31-day 3D robot-mentored JEE Main preparation app (PCM, SC category to NIT CSE)",
+  "author": "JEE Mentor 2027",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop:dev": "cross-env NODE_ENV=development electron .",
+    "desktop:start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:linux": "npm run build && electron-builder --linux --x64",
+    "dist:mac": "npm run build && electron-builder --mac"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -24,6 +32,9 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "5.1.1",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "vite": "7.3.7",

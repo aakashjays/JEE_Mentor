@@ -3,19 +3,23 @@ import type { AppState, Subject } from "../types";
 import { SUBJECT_COLORS, prettyDate, todayISO } from "../types";
 import { PLAN, PHASES, DAY_TASKS } from "../data/plan";
 import { CHAPTERS } from "../data/curriculum";
+import { getDayChapters, getChapterLinks } from "../data/lectures";
 import { Card, SectionTitle, Pill, ProgressBar, PrimaryButton, GhostButton } from "../components/ui";
+import type { ActivityKind } from "../types";
 
 interface Props {
   state: AppState;
   toggleTask: (id: string) => void;
-  update: (p: Partial<AppState>) => void;
+  update: (p: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
+  recordActivity: (kind: ActivityKind, label: string, subject?: Subject) => void;
+  launchPractice: (chapterIds: string[]) => void;
   currentDay: number;
 }
 
 const CONF_LABELS = ["Not started", "Weak", "Okay", "Strong"];
 const CONF_COLORS = ["bg-slate-200 text-slate-600", "bg-red-100 text-red-700", "bg-amber-100 text-amber-800", "bg-emerald-100 text-emerald-800"];
 
-export default function Plan31({ state, toggleTask, update, currentDay }: Props) {
+export default function Plan31({ state, toggleTask, update, recordActivity, launchPractice, currentDay }: Props) {
   const [selected, setSelected] = useState(currentDay);
   const [subjectFilter, setSubjectFilter] = useState<Subject | "All">("All");
 
@@ -34,6 +38,8 @@ export default function Plan31({ state, toggleTask, update, currentDay }: Props)
 
   const setConfidence = (id: string, v: number) => {
     update({ chapterConfidence: { ...state.chapterConfidence, [id]: v } });
+    const ch = CHAPTERS.find((c) => c.id === id);
+    if (ch) recordActivity("chapter", `Confidence "${CONF_LABELS[v]}": ${ch.name}`, ch.subject);
   };
 
   return (
@@ -105,12 +111,42 @@ export default function Plan31({ state, toggleTask, update, currentDay }: Props)
         </div>
 
         <div className="mt-5 grid gap-3 md:grid-cols-3">
-          {(["Physics", "Chemistry", "Maths"] as Subject[]).map((s) => (
-            <div key={s} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <Pill className={SUBJECT_COLORS[s].badge}>{s} · 90 min</Pill>
-              <p className="mt-2 text-sm font-medium text-slate-800">{s === "Physics" ? day.physics : s === "Chemistry" ? day.chemistry : day.maths}</p>
-            </div>
-          ))}
+          {(["Physics", "Chemistry", "Maths"] as Subject[]).map((s) => {
+            const ch = getDayChapters(day.day).find((c) => c.subject === s);
+            const links = ch ? getChapterLinks(ch) : null;
+            return (
+              <div key={s} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <Pill className={SUBJECT_COLORS[s].badge}>{s} · 90 min</Pill>
+                <p className="mt-2 text-sm font-medium text-slate-800">{s === "Physics" ? day.physics : s === "Chemistry" ? day.chemistry : day.maths}</p>
+                {ch && links && (
+                  <div className="mt-3 border-t border-slate-200 pt-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Target chapter: {ch.name}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <a href={links.lectureUrl} target="_blank" rel="noreferrer"
+                        onClick={() => recordActivity("lecture", `Opened lecture: ${ch.name}`, s)}
+                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">Watch lecture</a>
+                      <a href={links.pyqUrl} target="_blank" rel="noreferrer"
+                        onClick={() => recordActivity("lecture", `Opened PYQ video: ${ch.name}`, s)}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-indigo-300">PYQ video</a>
+                      <button onClick={() => launchPractice([ch.id])}
+                        className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-amber-950 hover:bg-amber-300">Practice PYQs</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-indigo-600 px-5 py-4 text-white">
+          <div className="min-w-52 flex-1">
+            <div className="font-extrabold">One-click PYQs for Day {day.day}</div>
+            <div className="text-sm text-indigo-100">20 questions matched to today's three chapters — lecture first, then this.</div>
+          </div>
+          <button onClick={() => launchPractice(getDayChapters(day.day).map((c) => c.id))}
+            className="rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-indigo-800 shadow hover:bg-indigo-50">
+            Practice today's PYQs
+          </button>
         </div>
 
         <div className="mt-4 grid gap-3 md:grid-cols-3">

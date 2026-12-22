@@ -1,0 +1,35 @@
+appId: com.jeementor2027.app
+productName: JEE Mentor 2027
+copyright: Copyright © 2026 JEE Mentor (independent study aid, not affiliated with NTA/JoSAA)
+
+directories:
+  output: release
+  buildResources: electron
+
+files:
+  - dist/**
+  - electron/main.cjs
+  - electron/preload.cjs
+  - electron/icon.png
+  - package.json
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: electron/icon.png
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: JEE Mentor 2027
+
+portable:
+  artifactName: JEE-Mentor-2027-Portable.exe
+
+artifactName: JEE-Mentor-2027-${version}-Setup.${ext}
