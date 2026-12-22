@@ -25,6 +25,7 @@ export default function RobotMentor({ state, mood, onTodayPYQs, onOpenDoubts, on
   const [speaking, setSpeaking] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [bubble, setBubble] = useState("");
+  const [lowMode, setLowMode] = useState(false);
   const spokeOnce = useRef(false);
 
   const dueFormulas = useMemo(() => {
@@ -43,6 +44,7 @@ export default function RobotMentor({ state, mood, onTodayPYQs, onOpenDoubts, on
   const latestMock = state.mocks.length ? mockScore(state.mocks[state.mocks.length - 1]).total : null;
 
   const defaultBubble = `Namaste! I am Robo Mentor, your 3D robot guide for the next ${31 - planDay + 1} days. Today is Day ${planDay}: ${day.title}. Start with the lecture for each subject, then hit PYQs. Add doubts anytime — I am tracking everything.`;
+  const lowText = `Hey bro, robo here. Feeling low is normal in this race — almost every JEE student feels exactly this, even toppers on their bad days. Your marks today are a starting photo, not your rank card. We don't need a perfect day: just ONE small win now. Drink water, stand up for 2 minutes, then open ONE easy formula card or ONE easy question. Small wins rebuild belief. Tell one trusted person how you feel today, sleep properly tonight, and tomorrow we go again. Day ${planDay} of 31 counts even if it was heavy.`;
   const speechText = `Namaste! I am Robo Mentor. Today is day ${planDay} of thirty-one. ${day.title}. Your three blocks today are: Physics, ${day.physics}. Chemistry, ${day.chemistry}. Maths, ${day.maths}. The drill slot is: ${day.mock}. ${day.mentorNote} Tap Practice Today's P Y Qs when your lecture is done. Let us crack NIT Computer Science!`;
 
   // robot reacts to app events (task done, quiz finished, doubts asked...)
@@ -88,7 +90,7 @@ export default function RobotMentor({ state, mood, onTodayPYQs, onOpenDoubts, on
 
   useEffect(() => () => stopSpeaking(), []);
 
-  const emotion: RobotEmotion = speaking ? "encourage" : mood.emotion;
+  const emotion: RobotEmotion = speaking || lowMode ? "encourage" : mood.emotion;
 
   return (
     <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-indigo-900 text-white shadow-lg">
@@ -106,7 +108,7 @@ export default function RobotMentor({ state, mood, onTodayPYQs, onOpenDoubts, on
 
         <div className="p-5 md:p-6">
           <div className="relative rounded-2xl bg-white px-4 py-3.5 text-slate-800 shadow">
-            <div className="text-sm font-medium leading-relaxed">{bubble || defaultBubble}</div>
+            <div className="text-sm font-medium leading-relaxed">{lowMode ? lowText : bubble || defaultBubble}</div>
             <div className="absolute -left-1.5 top-8 h-4 w-4 rotate-45 bg-white max-md:hidden" />
           </div>
 
@@ -122,6 +124,10 @@ export default function RobotMentor({ state, mood, onTodayPYQs, onOpenDoubts, on
             <button onClick={onOpenDoubts}
               className="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10">
               Ask a doubt {openDoubts > 0 ? `(${openDoubts} open)` : ""}
+            </button>
+            <button onClick={() => setLowMode(!lowMode)}
+              className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${lowMode ? "bg-rose-400 text-rose-950" : "border border-rose-300/50 text-rose-100 hover:bg-rose-400/10"}`}>
+              {lowMode ? "I'm okay now" : "Feeling low?"}
             </button>
             <button onClick={() => setVoiceOn(!voiceOn)}
               className={`rounded-xl px-3 py-2.5 text-xs font-bold transition ${voiceOn ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-slate-300"}`}>

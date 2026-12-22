@@ -20,6 +20,33 @@ you ahead of most kids already.
 - Till the exam: **95% JEE, 5% coding (max 20–30 min, only if you feel like it).**
   Coding breaks are fine. Coding guilt is not. Mocks + PYQs + revision = marks.
 
+## If your marks are low right now — read this on bad days
+
+Feeling lost in the "JEE race" and swinging between "I can do JEE" and "I can't" is
+normal. Almost every aspirant feels both, sometimes in the same hour. Toppers included.
+Their secret is not confidence — it is **showing up on low-confidence days anyway**.
+
+Honest maths of the last 31 days (no fake promises):
+
+- Marks can genuinely move in 31 days, mostly from **accuracy**, not new theory:
+  silly mistakes removed (+15–30 marks for most students), high-yield chapters revised,
+  attempt order + guessing discipline. That is why this app's Phase 1–2 is formulas,
+  NCERT lines and PYQs — not new chapters.
+- But be honest with the target ladder: top-NIT CSE needs roughly 165+; strong scores
+  of 120–160 open many other NIT branches, IIITs and GFTIs; even 90–120 with a good
+  percentile opens real options. **Your job is to reach YOUR highest possible band,
+  not someone else's.** A student who jumps 60 → 125 by honest work has won a bigger
+  battle than a topper who holds 220.
+- Judge days by **process, not mood**: tasks ticked, minutes studied, errors repaired.
+  The Auto-Tracker shows this. Marks fluctuate daily; process compounds silently.
+- Low-day protocol (also the robot's "Feeling low?" button): water, 2-minute walk,
+  tell one trusted person how you feel, then ONE tiny win — one formula card, one easy
+  question, one ticked task. Sleep properly. Tomorrow counts too.
+- After the result, bigger decisions (drop year, college counselling, coding ramp-up)
+  become clear-headed. Till 22 January, the only decision is: **give these 31 days
+  honestly and see.** You cannot lose a race you finish — you only lose by quitting
+  mid-race on a bad-mood day.
+
 ## Your real advantage (and the honest gap)
 
 **Where you are already ahead:**
