@@ -11,6 +11,7 @@ files:
   - electron/main.cjs
   - electron/preload.cjs
   - electron/icon.png
+  - electron/icon.ico
   - package.json
 
 win:
@@ -19,7 +20,7 @@ win:
       arch: [x64]
     - target: portable
       arch: [x64]
-  icon: electron/icon.png
+  icon: electron/icon.ico
 
 nsis:
   oneClick: false
