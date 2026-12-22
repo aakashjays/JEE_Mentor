@@ -19,6 +19,9 @@ export const INITIAL_STATE: AppState = {
   doubts: [],
   customStart: null,
   focusSubject: "Physics",
+  welcomeDone: false,
+  studentName: "",
+  targetGoal: "NIT CSE (SC Category)",
 };
 
 export function loadState(): AppState {

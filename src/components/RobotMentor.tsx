@@ -43,7 +43,7 @@ export default function RobotMentor({ state, mood, onTodayPYQs, onOpenDoubts, on
   const openDoubts = state.doubts.filter((d) => d.status === "open").length;
   const latestMock = state.mocks.length ? mockScore(state.mocks[state.mocks.length - 1]).total : null;
 
-  const defaultBubble = `Namaste! I am Robo Mentor, your 3D robot guide for the next ${31 - planDay + 1} days. Today is Day ${planDay}: ${day.title}. Start with the lecture for each subject, then hit PYQs. Add doubts anytime — I am tracking everything.`;
+  const defaultBubble = `Namaste${state.studentName ? `, ${state.studentName}` : ""}! I am Robo Mentor, your 3D robot guide for the next ${31 - planDay + 1} days — goal: ${state.targetGoal || "NIT CSE"}. Today is Day ${planDay}: ${day.title}. Start with the lecture for each subject, then hit PYQs. Add doubts anytime — I am tracking everything.`;
   const lowText = `Hey bro, robo here. Feeling low is normal in this race — almost every JEE student feels exactly this, even toppers on their bad days. Your marks today are a starting photo, not your rank card. We don't need a perfect day: just ONE small win now. Drink water, stand up for 2 minutes, then open ONE easy formula card or ONE easy question. Small wins rebuild belief. Tell one trusted person how you feel today, sleep properly tonight, and tomorrow we go again. Day ${planDay} of 31 counts even if it was heavy.`;
   const speechText = `Namaste! I am Robo Mentor. Today is day ${planDay} of thirty-one. ${day.title}. Your three blocks today are: Physics, ${day.physics}. Chemistry, ${day.chemistry}. Maths, ${day.maths}. The drill slot is: ${day.mock}. ${day.mentorNote} Tap Practice Today's P Y Qs when your lecture is done. Let us crack NIT Computer Science!`;
 

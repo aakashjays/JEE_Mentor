@@ -9,6 +9,7 @@ import Formulas from "./views/Formulas";
 import Mocks from "./views/Mocks";
 import Mentor from "./views/Mentor";
 import Doubts from "./views/Doubts";
+import Welcome from "./components/Welcome";
 import type { RobotMood } from "./components/RobotMentor";
 import type { RobotEmotion } from "./components/Robot3D";
 import type { ActivityKind, Subject } from "./types";
@@ -30,6 +31,8 @@ export default function App() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [mood, setMoodState] = useState<RobotMood>({ emotion: "idle", text: "", nonce: 0 });
   const [quizLaunch, setQuizLaunch] = useState<QuizLaunch | null>(null);
+  const [welcomeReopen, setWelcomeReopen] = useState(false);
+  const showWelcome = welcomeReopen || !state.welcomeDone;
 
   const planDay = currentPlanDay(state);
   const daysLeft = Math.max(0, Math.ceil((new Date(EXAM_DATE_ISO).getTime() - Date.now()) / 86400000));
@@ -97,6 +100,10 @@ export default function App() {
             </span>
             <span className="rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-extrabold text-indigo-800">Day {planDay}/31</span>
             <span className="rounded-full bg-violet-100 px-3 py-1.5 text-xs font-extrabold text-violet-800">{state.xp} XP</span>
+            <button onClick={() => setWelcomeReopen(true)}
+              className="rounded-full bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-sm transition hover:bg-amber-300">
+              Welcome
+            </button>
           </div>
         </div>
         {/* Nav */}
@@ -130,6 +137,19 @@ export default function App() {
         )}
         {view === "mentor" && <Mentor state={state} />}
       </main>
+
+      {showWelcome && (
+        <Welcome
+          state={state}
+          onFinish={(name, goal) => {
+            update({ welcomeDone: true, studentName: name, targetGoal: goal });
+            setWelcomeReopen(false);
+            setMood("happy", `Welcome aboard${name ? `, ${name}` : ""}! Goal locked: ${goal}. I will remind you every morning. Let's start Day ${planDay} together.`);
+            recordActivity("task", `Completed welcome — goal set: ${goal}`);
+          }}
+          onCloseOnly={() => { update({ welcomeDone: true }); setWelcomeReopen(false); }}
+        />
+      )}
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-500 md:px-6">

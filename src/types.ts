@@ -97,6 +97,9 @@ export interface AppState {
   doubts: DoubtItem[];
   customStart: string | null; // yyyy-mm-dd override for 31-day trial
   focusSubject: Subject;
+  welcomeDone: boolean; // first-run welcome screen completed
+  studentName: string; // what the robot calls the student
+  targetGoal: string; // e.g. "NIT CSE (SC)", "IIT CSE via Advanced", "Improve my score band"
 }
 
 export const SUBJECT_COLORS: Record<Subject, { badge: string; bar: string; text: string; ring: string }> = {

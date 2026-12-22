@@ -193,7 +193,7 @@ export default function Dashboard({ state, toggleTask, addMinutes, addXp, update
         <div className="grid gap-6 p-6 md:grid-cols-[1.5fr_1fr] md:p-8">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Pill className="bg-amber-400 text-amber-950">SC Category → NIT CSE Target</Pill>
+              <Pill className="bg-amber-400 text-amber-950">{state.targetGoal || "NIT CSE (SC Category)"} Target</Pill>
               <Pill className="bg-white/15 text-white">JEE Main 2027 · Starts 22 Jan 2027, 9:00 AM</Pill>
             </div>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight md:text-4xl">
