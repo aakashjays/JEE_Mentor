@@ -158,6 +158,13 @@ export default function Dashboard({ state, toggleTask, addMinutes, addXp, update
     if (wrongRecent >= 10) {
       return `You have ${wrongRecent} recent wrong answers sitting in your error history. Re-attempting yesterday's mistakes is the single highest-value habit in Phase 2. Hit "Weak-topic drill" in Practice.`;
     }
+    if (lastMockAvg && state.mocks.length) {
+      const lm = state.mocks[state.mocks.length - 1];
+      const attempts = lm.phyCorrect + lm.phyWrong + lm.chemCorrect + lm.chemWrong + lm.mathCorrect + lm.mathWrong;
+      if (attempts <= 20) {
+        return `Latest mock: only ${attempts} questions attempted — that is your biggest mark leak, bigger than accuracy. Most students in this spot don't lack knowledge, they lack attempts: first-pass easy questions, 90-second skip rule, and daily timed drills. Target: 30 attempts in your next mini-test, 45 in Phase-3 mocks. Every extra sensible attempt is a mark left on the table right now.`;
+      }
+    }
     if (lastMockAvg && lastMockAvg.last < 140) {
       return `Latest mock ${Math.round(lastMockAvg.last)}/300. The gap to the NIT CSE SC band (165-195) closes fastest by fixing silly mistakes and attempt order — analyse your last mock row-by-row tonight.`;
     }

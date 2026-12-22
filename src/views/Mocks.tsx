@@ -22,7 +22,7 @@ function readiness(score: number): Array<{ tier: string; target: number; range: 
   ].map((r) => ({ ...r, pct: score >= r.target ? 100 : Math.max(0, Math.round((score / r.target) * 100)) }));
 }
 
-export default function Mocks({ state, update, addXp }: Props) {
+export default function Mocks({ state, update, addXp, recordActivity }: Props) {
   const [label, setLabel] = useState("");
   const [date, setDate] = useState(todayISO());
   const [vals, setVals] = useState({ pc: 0, pw: 0, cc: 0, cw: 0, mc: 0, mw: 0 });
@@ -43,6 +43,19 @@ export default function Mocks({ state, update, addXp }: Props) {
   const best = state.mocks.length ? Math.max(...state.mocks.map((m) => mockScore(m).total)) : null;
   const latest = state.mocks.length ? mockScore(state.mocks[state.mocks.length - 1]).total : null;
 
+  // Attempts lever: when attempts are very low, attempts (not accuracy) is the biggest score driver.
+  const latestEntry = state.mocks.length ? state.mocks[state.mocks.length - 1] : null;
+  const latestAttempts = latestEntry
+    ? latestEntry.phyCorrect + latestEntry.phyWrong + latestEntry.chemCorrect + latestEntry.chemWrong + latestEntry.mathCorrect + latestEntry.mathWrong
+    : 0;
+  const latestCorrect = latestEntry ? latestEntry.phyCorrect + latestEntry.chemCorrect + latestEntry.mathCorrect : 0;
+  const latestAccuracy = latestAttempts > 0 ? latestCorrect / latestAttempts : 0.6;
+  const scenarioScore = (attempts: number, acc: number) => {
+    const c = Math.round(attempts * acc);
+    const w = attempts - c;
+    return 4 * c - w;
+  };
+
   const addMock = () => {
     const entries: Array<[string, number]> = [["Physics correct", vals.pc], ["Physics wrong", vals.pw], ["Chemistry correct", vals.cc], ["Chemistry wrong", vals.cw], ["Maths correct", vals.mc], ["Maths wrong", vals.mw]];
     for (const [name, v] of entries) {
@@ -57,6 +70,7 @@ export default function Mocks({ state, update, addXp }: Props) {
       phyCorrect: vals.pc, phyWrong: vals.pw, chemCorrect: vals.cc, chemWrong: vals.cw, mathCorrect: vals.mc, mathWrong: vals.mw,
     };
     update({ mocks: [...state.mocks, entry] });
+    recordActivity("mock", `Mock logged: ${entry.label} — ${mockScore(entry).total}/300`);
     addXp(40);
     setLabel("");
     setVals({ pc: 0, pw: 0, cc: 0, cw: 0, mc: 0, mw: 0 });
@@ -88,6 +102,36 @@ export default function Mocks({ state, update, addXp }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Attempts lever — personal diagnostic from the latest mock */}
+      <Card className="border-amber-200 bg-amber-50/60 p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-2xl">
+            <h3 className="text-lg font-extrabold text-slate-900">Your biggest lever: attempts, not just marks</h3>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+              {latestEntry
+                ? <>Latest mock: <b>{latestAttempts} attempted</b> of 75, <b>{latestCorrect} correct</b> ({Math.round(latestAccuracy * 100)}% accuracy on attempted). Unattempted questions score 0 but also carry zero risk — growing attempts at similar accuracy is the fastest honest score growth available to you.</>
+                : <>Log your first mock below. If attempts are under ~20, this card will show exactly how much score is hiding in unattempted questions at your current accuracy.</>}
+            </p>
+          </div>
+          {latestEntry && <Pill className="bg-amber-500 text-white">{latestAttempts} attempted last mock</Pill>}
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[30, 45, 60].map((a) => (
+            <div key={a} className="rounded-xl border border-amber-100 bg-white p-4 text-center">
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-slate-400">If you attempt {a}</div>
+              <div className="mt-1 text-2xl font-extrabold text-slate-900">≈ {scenarioScore(a, Math.max(latestAccuracy, 0.5))}<span className="text-sm text-slate-400">/300</span></div>
+              <div className="text-xs text-slate-500">at ~{Math.round(Math.max(latestAccuracy, 0.5) * 100)}% accuracy (same as now)</div>
+              <div className="mt-2 text-[11px] font-bold text-amber-700">
+                {a === 30 ? "Next mini-test target" : a === 45 ? "Phase-3 mock target" : "Exam-day stretch target"}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
+          These are arithmetic scenarios, not promises. Training method: Pass 1 = only questions you can solve confidently in under a minute; park the rest (90-second rule); Pass 2 = medium questions. Speed comes from revised formulas (Formula Vault daily) — attempts grow when recall is automatic.
+        </p>
+      </Card>
 
       {/* Log mock + calculator side by side */}
       <div className="grid gap-5 lg:grid-cols-2">
