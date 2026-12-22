@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppState, Subject } from "../types";
-import { SUBJECT_COLORS, EXAM_DATE_ISO, currentPlanDay, mockScore, estimatePercentile, todayISO } from "../types";
+import { SUBJECT_COLORS, EXAM_DATE_ISO, currentPlanDay, mockScore, estimatePercentile, todayISO, addDaysISO } from "../types";
 import { PLAN, DAY_TASKS, PHASES } from "../data/plan";
 import { CHAPTERS, FORMULAS } from "../data/curriculum";
 import { QUESTIONS } from "../data/questions";
 import { Card, ProgressBar, Stat, Pill, PrimaryButton, GhostButton } from "../components/ui";
+import RobotMentor, { type RobotMood } from "../components/RobotMentor";
+import type { ActivityKind } from "../types";
 
-export type ViewKey = "dashboard" | "plan" | "practice" | "formulas" | "mocks" | "mentor";
+export type ViewKey = "dashboard" | "plan" | "practice" | "formulas" | "mocks" | "mentor" | "doubts";
 
 interface Props {
   state: AppState;
   toggleTask: (id: string) => void;
   addMinutes: (m: number) => void;
   addXp: (n: number) => void;
-  update: (p: Partial<AppState>) => void;
+  update: (p: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
+  recordActivity: (kind: ActivityKind, label: string, subject?: Subject) => void;
+  mood: RobotMood;
+  onTodayPYQs: () => void;
   go: (v: ViewKey) => void;
 }
 
@@ -35,7 +40,7 @@ function useCountdown(targetISO: string) {
   };
 }
 
-function FocusTimer({ addMinutes, addXp, focusSubject, setFocusSubject }: { addMinutes: (m: number) => void; addXp: (n: number) => void; focusSubject: Subject; setFocusSubject: (s: Subject) => void }) {
+function FocusTimer({ addMinutes, addXp, focusSubject, setFocusSubject, onSessionComplete }: { addMinutes: (m: number) => void; addXp: (n: number) => void; focusSubject: Subject; setFocusSubject: (s: Subject) => void; onSessionComplete: (mins: number, subject: Subject) => void }) {
   const [duration, setDuration] = useState(50);
   const [remaining, setRemaining] = useState(50 * 60);
   const [running, setRunning] = useState(false);
@@ -52,6 +57,7 @@ function FocusTimer({ addMinutes, addXp, focusSubject, setFocusSubject }: { addM
             doneRef.current = true;
             addMinutes(duration);
             addXp(30);
+            onSessionComplete(duration, focusSubject);
           }
           return 0;
         }
@@ -96,7 +102,7 @@ function FocusTimer({ addMinutes, addXp, focusSubject, setFocusSubject }: { addM
   );
 }
 
-export default function Dashboard({ state, toggleTask, addMinutes, addXp, update, go }: Props) {
+export default function Dashboard({ state, toggleTask, addMinutes, addXp, update, recordActivity, mood, onTodayPYQs, go }: Props) {
   const cd = useCountdown(EXAM_DATE_ISO);
   const planDayNum = currentPlanDay(state);
   const day = PLAN[planDayNum - 1];
@@ -160,6 +166,19 @@ export default function Dashboard({ state, toggleTask, addMinutes, addXp, update
 
   const phaseIdx = planDayNum <= 7 ? 0 : planDayNum <= 18 ? 1 : planDayNum <= 26 ? 2 : 3;
 
+  // --- Auto-tracker derived data (watches everything automatically) ---
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const iso = addDaysISO(todayISO(), i - 6);
+    return { iso, label: new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "narrow" }), mins: state.minutesByDate[iso] ?? 0 };
+  });
+  const max7 = Math.max(60, ...last7.map((d) => d.mins));
+  const subjectToday = (["Physics", "Chemistry", "Maths"] as Subject[]).map((s) => ({
+    s, mins: state.subjectMinutes[`${todayISO()}|${s}`] ?? 0,
+  }));
+  const maxSubToday = Math.max(30, ...subjectToday.map((x) => x.mins));
+  const attemptsToday = state.attempts.filter((a) => new Date(a.at).toDateString() === new Date().toDateString()).length;
+  const lecturesOpened = state.activities.filter((a) => a.kind === "lecture").length;
+
   return (
     <div className="space-y-5">
       {/* Hero countdown */}
@@ -200,6 +219,16 @@ export default function Dashboard({ state, toggleTask, addMinutes, addXp, update
           ))}
         </div>
       </div>
+
+      {/* 3D Robot Mentor */}
+      <RobotMentor
+        state={state}
+        mood={mood}
+        onTodayPYQs={onTodayPYQs}
+        onOpenDoubts={() => go("doubts")}
+        onOpenMentor={() => go("mentor")}
+        recordActivity={recordActivity}
+      />
 
       {/* KPI strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -246,7 +275,12 @@ export default function Dashboard({ state, toggleTask, addMinutes, addXp, update
         </Card>
 
         <div className="space-y-5">
-          <FocusTimer addMinutes={addMinutes} addXp={addXp} focusSubject={state.focusSubject} setFocusSubject={(s) => update({ focusSubject: s })} />
+          <FocusTimer addMinutes={addMinutes} addXp={addXp} focusSubject={state.focusSubject} setFocusSubject={(s) => update({ focusSubject: s })}
+            onSessionComplete={(mins, subject) => {
+              const key = `${todayISO()}|${subject}`;
+              recordActivity("timer", `Focus session: ${mins} min ${subject}`, subject);
+              update((s) => ({ subjectMinutes: { ...s.subjectMinutes, [key]: (s.subjectMinutes[key] ?? 0) + mins } }));
+            }} />
 
           {/* Mentor insight */}
           <Card className="border-indigo-100 bg-indigo-50/60 p-5">
@@ -283,6 +317,80 @@ export default function Dashboard({ state, toggleTask, addMinutes, addXp, update
           </Card>
         </div>
       </div>
+
+      {/* Auto-Tracker — watches all work automatically */}
+      <Card className="p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold text-slate-900">Auto-Tracker</h2>
+            <p className="mt-0.5 max-w-2xl text-sm text-slate-500">
+              Robo Mentor logs every task, timer session, lecture opened, drill, formula revision, mock and doubt
+              automatically — you never fill a register. It judges your week from this data.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Pill className="bg-indigo-100 text-indigo-800">{attemptsToday} questions today</Pill>
+            <Pill className="bg-violet-100 text-violet-800">{lecturesOpened} lectures opened</Pill>
+            <Pill className="bg-emerald-100 text-emerald-800">{state.activities.length} actions tracked</Pill>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-6 lg:grid-cols-3">
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-400">Study minutes — last 7 days</h3>
+            <div className="mt-3 flex items-end gap-2" style={{ height: 120 }}>
+              {last7.map((d) => (
+                <div key={d.iso} className="flex flex-1 flex-col items-center gap-1">
+                  <span className="text-[10px] font-bold text-slate-500">{d.mins > 0 ? d.mins : ""}</span>
+                  <div className="w-full rounded-t-lg bg-indigo-500 transition-all" style={{ height: `${Math.max(3, (d.mins / max7) * 88)}px`, opacity: d.iso === todayISO() ? 1 : 0.55 }} />
+                  <span className={`text-[10px] font-bold ${d.iso === todayISO() ? "text-indigo-700" : "text-slate-400"}`}>{d.label}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Bank minutes by completing Focus Timer sessions.</p>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-400">Subject minutes today</h3>
+            <div className="mt-3 space-y-3">
+              {subjectToday.map((x) => (
+                <div key={x.s}>
+                  <div className="mb-1 flex justify-between text-sm"><span className="font-semibold text-slate-800">{x.s}</span><span className="text-xs font-bold text-slate-500">{x.mins} min</span></div>
+                  <ProgressBar value={(x.mins / maxSubToday) * 100} colorClass={SUBJECT_COLORS[x.s].bar} height="h-2" />
+                </div>
+              ))}
+              {subjectToday.every((x) => x.mins === 0) && (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">No timer minutes yet today — Robo Mentor suggests a 25-minute Physics focus to start the chain.</p>
+              )}
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-slate-50 px-2 py-2.5"><div className="text-lg font-extrabold text-slate-900">{Object.values(state.completedTasks).filter(Boolean).length}</div><div className="text-[10px] font-bold uppercase text-slate-400">Tasks done<br />all sprint</div></div>
+              <div className="rounded-xl bg-slate-50 px-2 py-2.5"><div className="text-lg font-extrabold text-slate-900">{state.doubts.filter((d) => d.status === "open").length}</div><div className="text-[10px] font-bold uppercase text-slate-400">Open<br />doubts</div></div>
+              <div className="rounded-xl bg-slate-50 px-2 py-2.5"><div className="text-lg font-extrabold text-slate-900">{state.mocks.length}</div><div className="text-[10px] font-bold uppercase text-slate-400">Mocks<br />logged</div></div>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-400">Latest activity (auto-logged)</h3>
+            <ul className="mt-3 max-h-52 space-y-2 overflow-y-auto pr-1">
+              {state.activities.slice(0, 12).map((a) => (
+                <li key={a.id} className="flex items-start gap-2.5 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.kind === "quiz" ? "bg-emerald-500" : a.kind === "timer" ? "bg-indigo-500" : a.kind === "lecture" ? "bg-violet-500" : a.kind === "doubt" ? "bg-amber-500" : a.kind === "mock" ? "bg-red-500" : "bg-slate-400"}`} />
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-medium text-slate-800" title={a.label}>{a.label}</div>
+                    <div className="text-[11px] text-slate-400">{new Date(a.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</div>
+                  </div>
+                </li>
+              ))}
+              {state.activities.length === 0 && (
+                <li className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-center text-xs text-slate-500">
+                  Nothing tracked yet. Tick a task, open a lecture, or start the timer — Robo Mentor is watching and will log it here.
+                </li>
+              )}
+            </ul>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }

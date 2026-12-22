@@ -1,4 +1,4 @@
-# JEE Mentor 2027 — 31-Day Digital Mentor for JEE Main
+# JEE Mentor 2027 — 31-Day Digital Mentor for JEE Main (with 3D Robot Mentor + Desktop App)
 
 A full interactive software mentor for a **PCM student** preparing for **JEE Main 2027
 (starts 22 January 2027, 9:00 AM)**. The 31-day sprint runs **22 Dec 2026 → 21 Jan 2027**
@@ -8,7 +8,7 @@ with the objective of taking an **SC-category student to NIT CSE–level marks**
 Everything runs in the browser: no sign-up, no API key. Progress (XP, tasks, mock scores,
 drill history, formula revision) is saved automatically in `localStorage`.
 
-## The six mentor modules
+## The nine mentor modules
 
 1. **Dashboard** — Live countdown to 22 Jan 2027, today's Day-N mission with tick-off tasks
    (20 XP each), subject-readiness bars, formula-due count, a Focus Timer (25/50/90 min)
@@ -37,6 +37,26 @@ drill history, formula revision) is saved automatically in `localStorage`.
 6. **Mentor Chat** — Rule-based in-app coach that knows your data (day, XP, minutes, mocks,
    weakest chapters). Ask about today's plan, subject strategy, inorganic/organic revision,
    mock stagnation, sleep, attempt order, guessing rules, or the SC→NIT CSE target.
+7. **3D Robot Mentor (Dashboard)** — An animated Three.js robot is the mentor: hover-bobbing,
+   blinking, head follows your cursor, waves when you finish tasks, tilts its head when you
+   ask a doubt. **Press "Hear today's briefing" and the robot speaks today's task aloud**
+   (offline browser text-to-speech, with voice ON/OFF). Its speech bubble reacts live to
+   task completions, drill results and mock logs.
+8. **Doubt Section** — Pick subject + chapter, describe your doubt, and the robot replies with
+   a step-by-step method, the chapter's formula focus, and a revision path (lecture → 15 PYQs).
+   Doubts are logged Open/Resolved; resolving after re-solving earns XP.
+9. **Auto-Tracker (Dashboard)** — Watches everything automatically: task ticks, timer sessions
+   (minutes per subject today), lectures opened, drills, formula revisions, chapter-confidence
+   changes, mocks and doubts — timestamped in a live activity timeline, with a 7-day study chart.
+   Nothing is typed into a register by the student.
+
+### Lectures + PYQs linked to every day
+Each day's Physics/Chemistry/Maths block names a **target chapter** with three actions:
+**Watch lecture** (targeted YouTube one-shot for that chapter, opens in browser),
+**PYQ video** (chapter PYQ marathon), and **Practice PYQs** (20 in-app questions matched to
+that chapter). The Dashboard robot carries the same three lecture buttons for *today*, plus a
+one-click **"Practice today's PYQs"** that launches the Practice Arena pre-filtered to today's
+three chapters.
 
 ## Target framing (SC category → NIT CSE)
 
@@ -56,8 +76,31 @@ This is an independent study aid — not affiliated with NTA, JoSAA or CSAB.
 
 ```bash
 npm install
-npm run dev      # development server
+npm run dev      # development server at http://localhost:5173
 npm run build    # single-file production build in dist/
 ```
 
-Tech: React 19 + TypeScript + Vite + Tailwind CSS 4. No backend required.
+## Downloadable PC software (Windows / Mac / Linux desktop app)
+
+The app is packaged with **Electron** (`electron/main.cjs`, `electron-builder.yml`).
+On your laptop (needs internet once, for the Electron download):
+
+```bash
+npm install
+npm run dist:win     # Windows: creates release/JEE-Mentor-2027-…-Setup.exe + Portable.exe
+npm run dist:mac     # macOS installer
+npm run dist:linux   # Linux AppImage/deb
+npm run desktop:dev  # run the desktop window against the dev server (needs `npm run dev` too)
+npm run desktop:start# build + launch the desktop app locally
+```
+
+The installed app is a normal double-click desktop program: full window, works **offline**
+(the robot, drills, vault and tracker need no internet; only lecture/PYQ video buttons open
+YouTube in your browser). All progress is stored in the app's private data folder on your PC
+— separate from your browser storage — and survives restarts.
+
+> No build tools handy? `npm run build` produces a single `dist/index.html` — double-clicking
+> it also runs the whole mentor offline in any modern browser.
+
+Tech: React 19 + TypeScript + Vite + Tailwind CSS 4 + Three.js (3D robot) + Electron.
+No backend or API key required. Voice briefing uses the browser's built-in speech synthesis.

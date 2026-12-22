@@ -1,17 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppState, Question, Subject } from "../types";
-import { SUBJECT_COLORS, todayISO } from "../types";
+import { SUBJECT_COLORS, todayISO, currentPlanDay } from "../types";
 import { QUESTIONS, pickQuestions, shuffle } from "../data/questions";
+import { getQuestionsForChapters, getDayChapters } from "../data/lectures";
 import { Card, SectionTitle, Pill, ProgressBar, PrimaryButton, GhostButton } from "../components/ui";
+import type { ViewKey } from "./Dashboard";
+
+export interface QuizLaunch { nonce: number; chapterIds: string[] }
 
 interface Props {
   state: AppState;
-  update: (p: Partial<AppState>) => void;
+  update: (p: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
   addXp: (n: number) => void;
+  launch: QuizLaunch | null;
+  go: (v: ViewKey) => void;
+  onSessionResult: (correct: number, total: number, wrong: number) => void;
 }
 
-type ModeId = "daily" | "subject" | "rapid" | "mock" | "weak";
+type ModeId = "today" | "daily" | "subject" | "rapid" | "mock" | "weak";
 const MODES: Array<{ id: ModeId; title: string; desc: string; count: number; minutes: number }> = [
+  { id: "today", title: "Today's PYQs", desc: "20 questions matched to today's 3 target chapters — launch lectures first, then this.", count: 20, minutes: 30 },
   { id: "daily", title: "Daily Drill", desc: "10 mixed questions across PCM — today's warm-up.", count: 10, minutes: 15 },
   { id: "subject", title: "Subject Sprint", desc: "15 questions from one subject. Pick below.", count: 15, minutes: 25 },
   { id: "rapid", title: "Rapid Fire (Easy)", desc: "12 easy questions, exam-tempo confidence builder.", count: 12, minutes: 12 },
@@ -19,7 +27,11 @@ const MODES: Array<{ id: ModeId; title: string; desc: string; count: number; min
   { id: "weak", title: "Weak-Topic Repair", desc: "Re-attempt questions you previously got wrong.", count: 15, minutes: 25 },
 ];
 
-function buildPool(mode: ModeId, subject: Subject, state: AppState): Question[] {
+function buildPool(mode: ModeId, subject: Subject, state: AppState, chapterIds?: string[]): Question[] {
+  if (mode === "today") {
+    const ids = chapterIds && chapterIds.length ? chapterIds : getDayChapters(currentPlanDay(state)).map((c) => c.id);
+    return getQuestionsForChapters(ids, 20);
+  }
   if (mode === "subject") return pickQuestions(QUESTIONS.filter((q) => q.subject === subject), 15);
   if (mode === "rapid") return pickQuestions(QUESTIONS.filter((q) => q.difficulty === "Easy"), 12);
   if (mode === "mock") {
@@ -44,7 +56,7 @@ function isCorrect(q: Question, given: string | undefined): boolean {
   return Math.abs(v - q.answer) <= Math.max(0.02, Math.abs(q.answer) * 0.02);
 }
 
-export default function Quiz({ state, update, addXp }: Props) {
+export default function Quiz({ state, update, addXp, launch, go, onSessionResult }: Props) {
   const [mode, setMode] = useState<ModeId>("daily");
   const [subject, setSubject] = useState<Subject>("Physics");
   const [paper, setPaper] = useState<Question[] | null>(null);
@@ -74,17 +86,33 @@ export default function Quiz({ state, update, addXp }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paper, submitted]);
 
-  const start = () => {
-    const qs = buildPool(mode, subject, state);
-    const m = MODES.find((x) => x.id === mode)!;
+  const startWithPool = (qs: Question[], minutes: number) => {
     setPaper(qs);
     setIdx(0);
     setAnswers({});
+    answersRef.current = {};
     setMarked(new Set());
     setSubmitted(false);
     setIntInput("");
-    setSecondsLeft(m.minutes * 60);
+    setSecondsLeft(minutes * 60);
   };
+
+  const start = () => {
+    const qs = buildPool(mode, subject, state);
+    const m = MODES.find((x) => x.id === mode)!;
+    startWithPool(qs, m.minutes);
+  };
+
+  // One-click launch from Dashboard robot / 31-Day Plan ("Practice today's PYQs")
+  const lastLaunchRef = useRef(0);
+  useEffect(() => {
+    if (launch && launch.nonce !== lastLaunchRef.current) {
+      lastLaunchRef.current = launch.nonce;
+      setMode("today");
+      startWithPool(buildPool("today", subject, state, launch.chapterIds), 30);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launch]);
 
   const current = paper?.[idx];
 
@@ -103,13 +131,19 @@ export default function Quiz({ state, update, addXp }: Props) {
     const newAttempts = paper.map((q) => ({
       qid: q.id, subject: q.subject, correct: isCorrect(q, finalAnswers[q.id]), at: new Date().toISOString(),
     }));
+    const correctCount = newAttempts.filter((a) => a.correct).length;
+    const modeTitle = MODES.find((m) => m.id === mode)?.title ?? "Drill";
     update({
       attempts: [...newAttempts, ...state.attempts].slice(0, 300),
       quizSessions: state.quizSessions + 1,
-      minutesByDate: { ...state.minutesByDate, [todayISO()]: (state.minutesByDate[todayISO()] ?? 0) + Math.round(MODES.find((m) => m.id === mode)!.minutes / 2) },
+      activities: [
+        { id: `act-${Date.now()}`, at: new Date().toISOString(), kind: "quiz" as const, label: `${modeTitle}: ${correctCount}/${paper.length} correct` },
+        ...state.activities,
+      ].slice(0, 250),
+      minutesByDate: { ...state.minutesByDate, [todayISO()]: (state.minutesByDate[todayISO()] ?? 0) + Math.round((MODES.find((m) => m.id === mode)?.minutes ?? 15) / 2) },
     });
-    const correct = newAttempts.filter((a) => a.correct).length;
-    addXp(correct * 5 + 20);
+    addXp(correctCount * 5 + 20);
+    onSessionResult(correctCount, paper.length, paper.length - correctCount);
     if (auto) { /* time-up auto submit */ }
   };
 
@@ -188,9 +222,10 @@ export default function Quiz({ state, update, addXp }: Props) {
               <h2 className="text-2xl font-extrabold text-slate-900">Session complete</h2>
               <p className="text-sm text-slate-500">Every wrong answer is now in your weak-topic pool. Re-attempt them tomorrow morning.</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <PrimaryButton onClick={() => setPaper(null)}>New drill</PrimaryButton>
               <GhostButton onClick={() => { setPaper(null); setMode("weak"); }}>Repair mistakes</GhostButton>
+              <GhostButton onClick={() => go("doubts")}>Still confused? Ask a doubt</GhostButton>
             </div>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">

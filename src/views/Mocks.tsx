@@ -6,8 +6,9 @@ import { Card, SectionTitle, Pill, ProgressBar, PrimaryButton, ScoreChart } from
 
 interface Props {
   state: AppState;
-  update: (p: Partial<AppState>) => void;
+  update: (p: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
   addXp: (n: number) => void;
+  recordActivity: (kind: "mock", label: string) => void;
 }
 
 const inputCls = "w-full rounded-lg border border-slate-300 px-2.5 py-2 text-center text-sm font-bold outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200";

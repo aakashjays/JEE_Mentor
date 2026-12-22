@@ -60,6 +60,28 @@ export interface QuizAttempt {
   at: string;
 }
 
+export type ActivityKind =
+  | "task" | "quiz" | "lecture" | "formula" | "mock" | "timer" | "chapter" | "doubt";
+
+export interface ActivityItem {
+  id: string;
+  at: string; // ISO timestamp
+  kind: ActivityKind;
+  label: string;
+  subject?: Subject;
+}
+
+export interface DoubtItem {
+  id: string;
+  date: string; // yyyy-mm-dd
+  subject: Subject;
+  chapterId: string;
+  chapterName: string;
+  text: string;
+  answer: string;
+  status: "open" | "resolved";
+}
+
 export interface AppState {
   xp: number;
   completedTasks: Record<string, boolean>;
@@ -70,6 +92,9 @@ export interface AppState {
   attempts: QuizAttempt[];
   quizSessions: number;
   minutesByDate: Record<string, number>;
+  subjectMinutes: Record<string, number>; // key: `${yyyy-mm-dd}|${Subject}`
+  activities: ActivityItem[];
+  doubts: DoubtItem[];
   customStart: string | null; // yyyy-mm-dd override for 31-day trial
   focusSubject: Subject;
 }
