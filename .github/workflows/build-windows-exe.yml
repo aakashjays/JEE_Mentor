@@ -1,0 +1,83 @@
+name: Build Windows Exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/c4fe7ec0-jee-mentor
+    paths:
+      - ".github/workflows/build-windows-exe.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "electron/**"
+      - "electron-builder.yml"
+      - "src/**"
+      - "index.html"
+      - "vite.config.ts"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web app (single-file)
+        run: npm run build
+
+      - name: Build Windows exe (Electron)
+        id: builder
+        continue-on-error: true
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npx electron-builder --win --x64 *>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          Write-Output "electron-builder exit code: $code"
+          if ($code -ne 0) { exit $code }
+
+      - name: Surface build log tail as annotations
+        if: always() && steps.builder.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $lines = Get-Content build.log -Tail 40
+          foreach ($line in $lines) {
+            $safe = $line -replace '%', '%25'
+            $safe = $safe -replace "`r", ''
+            if ($safe.Trim().Length -gt 0) { Write-Output "::error title=ElectronBuilder::$safe" }
+          }
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: electron-build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload exe artifacts
+        if: steps.builder.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JEE-Mentor-2027-Windows
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Fail job if exe build failed
+        if: steps.builder.outcome == 'failure'
+        shell: pwsh
+        run: |
+          Write-Output "::error title=ElectronBuilder::electron-builder failed - see ElectronBuilder annotations above"
+          exit 1
